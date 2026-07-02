@@ -1,0 +1,6 @@
+{
+  "name": "AgriShelf AI",
+  "description": "AI-powered agricultural shelf-life prediction and quality scanner for produce classification.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,41 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-forest: #2E7D32;
+  --color-leaf: #4CAF50;
+  --color-harvest: #E67E22;
+  --color-cream: #FDFBF7;
+  --color-stone: #F0EDE5;
+  --color-ink: #1B2E1C;
+}
+
+/* Custom laser line animation */
+@keyframes laser-sweep {
+  0% {
+    top: 0%;
+    opacity: 0.8;
+  }
+  50% {
+    top: 100%;
+    opacity: 1;
+  }
+  100% {
+    top: 0%;
+    opacity: 0.8;
+  }
+}
+
+.animate-laser {
+  animation: laser-sweep 3s ease-in-out infinite;
+}
+
+/* Custom background grid styling */
+.rustic-grid {
+  background-image: radial-gradient(rgba(46, 125, 50, 0.05) 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
+}

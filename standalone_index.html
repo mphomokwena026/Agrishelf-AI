@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriShelf AI - Post-Harvest Shelf-Life Predictor</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    h1, h2, h3, h4 {
+      font-family: 'Outfit', sans-serif;
+    }
+    code, .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    
+    @keyframes laser-sweep {
+      0% { top: 0%; opacity: 0.8; }
+      50% { top: 100%; opacity: 1; }
+      100% { top: 0%; opacity: 0.8; }
+    }
+    .animate-laser {
+      animation: laser-sweep 3s ease-in-out infinite;
+    }
+    .rustic-grid {
+      background-image: radial-gradient(rgba(46, 125, 50, 0.05) 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+    }
+    .transition-all {
+      transition: all 0.3s ease;
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Outfit"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen selection:bg-emerald-200 selection:text-emerald-900 rustic-grid">
+
+  <!-- HEADER -->
+  <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-emerald-100 px-4 py-3.5 shadow-sm">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="bg-emerald-600 text-white p-2.5 rounded-2xl shadow-md flex items-center justify-center">
+          <i data-lucide="leaf" class="w-6 h-6 animate-pulse"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-1.5">
+            <h1 class="font-display font-bold text-2xl text-emerald-950 tracking-tight leading-none">
+              AgriShelf <span class="text-emerald-600 font-medium">AI</span>
+            </h1>
+            <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider font-mono">
+              Post-Harvest
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium mt-0.5">
+            Post-Harvest Quality staging & Arrhenius Shelf-Life Predictor (Standalone Client-Side Version)
+          </p>
+        </div>
+      </div>
+      <div class="bg-slate-100 p-1 px-3 rounded-full border border-slate-200 text-xs text-slate-600 font-semibold flex items-center">
+        <i data-lucide="cpu" class="w-3.5 h-3.5 mr-1.5 text-emerald-600"></i> Local Client-Side Solver
+      </div>
+    </div>
+  </header>
+
+  <!-- WORKSPACE -->
+  <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- LEFT PANEL: SHOWCASE & SCANNER -->
+    <section class="lg:col-span-7 space-y-6">
+      
+      <!-- PRODUCE SHOWCASE GALLERY -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-display font-bold text-lg text-slate-900 flex items-center">
+              <i data-lucide="layers" class="w-5 h-5 text-emerald-600 mr-2"></i> Produce Showcase Gallery
+            </h2>
+            <p class="text-xs text-slate-500">Select active produce category to target biological calibration parameters</p>
+          </div>
+          <span class="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full font-bold">
+            Q10 = 2.0
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="produce-grid">
+          <!-- Dynamically Generated via JS -->
+        </div>
+      </div>
+
+      <!-- SCANNER CONSOLE -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-display font-bold text-lg text-slate-900 flex items-center">
+              <i data-lucide="camera" class="w-5 h-5 text-emerald-600 mr-2"></i> Post-Harvest Scan Console
+            </h2>
+            <p class="text-xs text-slate-500">Provide an image or select a simulated scenario preset below</p>
+          </div>
+        </div>
+
+        <!-- SCANNING FIELDVIEW AREA -->
+        <div class="relative aspect-video rounded-2xl bg-slate-950 overflow-hidden border border-slate-800 flex flex-col items-center justify-center text-white">
+          <img id="viewfinder-img" src="" alt="Specimen" class="absolute inset-0 w-full h-full object-cover opacity-90 transition-all">
+          
+          <!-- Viewfinder Overlay -->
+          <div class="absolute inset-0 border-[16px] border-black/30 pointer-events-none flex flex-col justify-between p-4">
+            <div class="flex justify-between items-start">
+              <span class="text-[10px] font-mono bg-black/60 text-emerald-400 px-2 py-1 rounded border border-emerald-500/20 backdrop-blur-sm">
+                SYS_OK // STANDALONE
+              </span>
+              <span id="target-indicator" class="text-[10px] font-mono bg-black/60 text-emerald-400 px-2 py-1 rounded border border-emerald-500/20 backdrop-blur-sm">
+                TARGET: TOMATO
+              </span>
+            </div>
+
+            <!-- Alignment brackets -->
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 border-2 border-dashed border-emerald-500/50 rounded-2xl pointer-events-none flex items-center justify-center">
+              <div class="w-4 h-4 border-t-2 border-l-2 border-emerald-400 absolute top-0 left-0"></div>
+              <div class="w-4 h-4 border-t-2 border-r-2 border-emerald-400 absolute top-0 right-0"></div>
+              <div class="w-4 h-4 border-b-2 border-l-2 border-emerald-400 absolute bottom-0 left-0"></div>
+              <div class="w-4 h-4 border-b-2 border-r-2 border-emerald-400 absolute bottom-0 right-0"></div>
+            </div>
+
+            <div class="flex justify-between items-end">
+              <span class="text-[9px] font-mono text-slate-300">SENS: STANDALONE_MOD</span>
+              <span class="text-[9px] font-mono text-slate-300" id="clock-timestamp">00:00:00</span>
+            </div>
+          </div>
+
+          <!-- Scanning Sweep line -->
+          <div id="laser-sweep" class="absolute inset-x-0 h-1.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-laser pointer-events-none hidden"></div>
+        </div>
+
+        <!-- SIMULATED SCENARIOS -->
+        <div class="mt-4">
+          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Simulated Farmer Scan Scenarios (Instant Presets)</span>
+          <div class="flex flex-wrap gap-2" id="presets-container">
+            <!-- Dynamically Loaded via JS -->
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-end">
+          <button id="trigger-scan-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-6 py-3 rounded-2xl shadow-md flex items-center transition-all">
+            <i data-lucide="zap" class="w-4 h-4 mr-2 text-amber-300 animate-bounce"></i> Trigger Specimen Diagnosis
+          </button>
+        </div>
+      </div>
+
+      <!-- MICROCLIMATE SLIDERS -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-4">
+        <div>
+          <h3 class="font-display font-bold text-sm text-slate-900 flex items-center">
+            <i data-lucide="database" class="w-4 h-4 text-emerald-600 mr-2"></i> Storage Microclimate Sliders
+          </h3>
+          <p class="text-[11px] text-slate-500">Manipulate ambient environmental sensors to test biological Arrhenius degradation rates in real-time</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+          <!-- Temp Slider -->
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs font-bold text-slate-600">
+              <span class="flex items-center"><i data-lucide="thermometer" class="w-3.5 h-3.5 text-orange-500 mr-1"></i> Temperature</span>
+              <span id="temp-val-badge" class="text-slate-950 font-mono bg-orange-50 px-1.5 py-0.5 rounded">20°C</span>
+            </div>
+            <input id="temp-slider" type="range" min="0" max="40" value="20" class="w-full h-1.5 bg-orange-100 rounded-lg appearance-none cursor-pointer accent-orange-600">
+            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+              <span>0°C (Chilled)</span>
+              <span>Optimal: 4°C</span>
+              <span>40°C (Heat)</span>
+            </div>
+          </div>
+
+          <!-- Humidity Slider -->
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs font-bold text-slate-600">
+              <span class="flex items-center"><i data-lucide="droplets" class="w-3.5 h-3.5 text-blue-500 mr-1"></i> Relative Humidity</span>
+              <span id="humidity-val-badge" class="text-slate-950 font-mono bg-blue-50 px-1.5 py-0.5 rounded">75%</span>
+            </div>
+            <input id="humidity-slider" type="range" min="40" max="100" value="75" class="w-full h-1.5 bg-blue-100 rounded-lg appearance-none cursor-pointer accent-blue-600">
+            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+              <span>40% (Dry)</span>
+              <span>Optimal: 90%</span>
+              <span>100% (Saturated)</span>
+            </div>
+          </div>
+
+          <!-- Ripeness Slider -->
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs font-bold text-slate-600">
+              <span class="flex items-center"><i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-600 mr-1"></i> Maturity Stage</span>
+              <span id="maturity-val-badge" class="text-slate-950 font-mono bg-emerald-50 px-1.5 py-0.5 rounded">50%</span>
+            </div>
+            <input id="maturity-slider" type="range" min="0" max="98" value="50" class="w-full h-1.5 bg-emerald-100 rounded-lg appearance-none cursor-pointer accent-emerald-600">
+            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+              <span>0% (Green)</span>
+              <span>50% (Ripe Peak)</span>
+              <span>100% (Decaying)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 flex items-center justify-between pt-3 border-t border-slate-100">
+          <label class="flex items-center cursor-pointer space-x-2 text-xs font-bold text-slate-600">
+            <input id="defects-checkbox" type="checkbox" class="rounded text-red-600 focus:ring-red-500 h-4 w-4 border-slate-300 accent-red-600">
+            <span>Simulate Active Fungal rot, Mould or Punctures</span>
+          </label>
+          <p id="defect-warning" class="text-[10px] text-red-500 font-medium font-mono hidden">
+            ⚠ DEFECTIVE METRIC ACTIVATED: Remaining shelf life immediately forced to 0.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: DIAGNOSTICS & STATS -->
+    <section class="lg:col-span-5 space-y-6">
+      <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-6">
+        
+        <!-- Diagnostic Title -->
+        <div class="flex justify-between items-start pb-4 border-b border-slate-100">
+          <div>
+            <span class="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest block">Active diagnostic output</span>
+            <h2 id="diag-title" class="font-display font-bold text-xl text-slate-900 mt-1">Tomatoes Diagnostic Suite</h2>
+          </div>
+          <span class="bg-slate-100 text-slate-600 font-mono text-[9px] font-bold px-2 py-1 rounded-full uppercase">Physiological Core</span>
+        </div>
+
+        <!-- COUNTDOWN GAUGES -->
+        <div class="flex flex-col items-center justify-center py-4 bg-emerald-50/20 rounded-2xl border border-emerald-50/50">
+          <div class="relative w-44 h-44 flex items-center justify-center">
+            
+            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" class="stroke-slate-100" stroke-width="7" fill="transparent"></circle>
+              <circle id="gauge-circle" cx="50" cy="50" r="42" class="stroke-emerald-600 transition-all duration-500" stroke-width="8" stroke-dasharray="263.89" stroke-dashoffset="131" stroke-linecap="round" fill="transparent"></circle>
+            </svg>
+
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <i data-lucide="clock" class="w-5 h-5 text-slate-400 mb-1"></i>
+              <span id="remaining-days-text" class="font-display font-extrabold text-4xl text-slate-900 tracking-tight leading-none">5.4</span>
+              <span class="font-sans font-bold text-[10px] text-slate-400 uppercase tracking-wider mt-1">Days Remaining</span>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 font-medium px-4 mt-3 text-center">Retail Shelf Life decay curve based on biological respiration index</p>
+        </div>
+
+        <!-- PILLS -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex flex-col justify-between">
+            <span class="text-[9px] font-mono text-slate-400 uppercase font-bold">Visual Classification</span>
+            <div class="mt-2 flex items-center">
+              <span id="healthy-pulse-dot" class="w-3.5 h-3.5 rounded-full bg-emerald-500 inline-block animate-ping mr-2 shrink-0"></span>
+              <span id="quality-status-badge" class="font-display font-bold text-sm text-emerald-800">Fertile / Healthy</span>
+            </div>
+          </div>
+
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex flex-col justify-between">
+            <span class="text-[9px] font-mono text-slate-400 uppercase font-bold">Current Maturity Stage</span>
+            <span id="maturity-stage-label" class="font-display font-bold text-sm text-slate-800 mt-2 truncate block">Stage 3: Turning</span>
+          </div>
+        </div>
+
+        <!-- STEPS PROGRESS -->
+        <div class="space-y-2">
+          <span class="text-[10px] font-mono text-slate-400 uppercase font-bold block">Metabolic Maturity Stepper</span>
+          <div class="relative pt-1">
+            <div class="flex mb-1.5 items-center justify-between text-[11px] font-bold text-slate-500">
+              <span>Unripe (Green)</span>
+              <span>Peak Ripe</span>
+              <span>Overripe / Decay</span>
+            </div>
+            <div class="overflow-hidden h-2.5 text-xs flex rounded-full bg-slate-100 relative">
+              <div id="maturity-stepper-bar" style="width: 50%" class="flex flex-col text-center whitespace-nowrap text-white justify-center bg-emerald-600 transition-all duration-300"></div>
+            </div>
+            <div class="flex justify-between font-mono text-[9px] text-slate-400 mt-1">
+              <span>0.0 (Firm)</span>
+              <span>0.5 (Shelf Ripe)</span>
+              <span>1.0 (Rotting)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ARRHENIUS RATIO -->
+        <div class="p-4 rounded-2xl bg-amber-50/40 border border-amber-100 flex items-start space-x-3">
+          <div class="p-2.5 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center shrink-0">
+            <i data-lucide="activity" class="w-5 h-5 text-amber-700"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-xs text-amber-950 flex items-center">
+              Respiration Decay Multiplier: 
+              <span id="multiplier-badge" class="font-mono ml-1.5 px-2 py-0.5 bg-amber-100 text-amber-950 rounded text-sm font-bold">3.03x</span>
+            </h3>
+            <p id="multiplier-description" class="text-[11px] text-amber-800/90 mt-1 leading-relaxed">
+              At 20°C, enzyme reaction kinetics run 3.03 times faster than optimal cold chain storage (4°C).
+            </p>
+          </div>
+        </div>
+
+        <!-- ADVICE -->
+        <div class="p-4 rounded-2xl bg-emerald-50/40 border border-emerald-100/50 flex items-start space-x-3">
+          <div class="p-2.5 rounded-xl bg-emerald-100/60 text-emerald-800 flex items-center justify-center shrink-0">
+            <i data-lucide="info" class="w-5 h-5 text-emerald-700"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-xs text-emerald-950">Cold Chain Preservation Guidance</h3>
+            <p id="advice-text" class="text-[11px] text-emerald-800 mt-1 leading-relaxed">Optimal conditions met.</p>
+          </div>
+        </div>
+
+        <!-- ECONOMICS -->
+        <div class="pt-4 border-t border-slate-100 space-y-3">
+          <div class="flex justify-between items-center">
+            <h3 class="font-display font-bold text-xs text-slate-900 flex items-center">
+              <i data-lucide="dollar-sign" class="w-4 h-4 text-emerald-600 mr-1"></i> Estimated Storage Economics
+            </h3>
+            <span class="text-[9px] text-slate-400 font-mono">Per Unit metrics (1kg)</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <span class="text-[9px] text-slate-400 block font-mono">Value Preserved</span>
+              <span id="preservation-pct-text" class="font-display font-extrabold text-emerald-700 text-lg block mt-1">50%</span>
+              <span id="preserved-cash-text" class="text-[9px] text-slate-500 font-medium">Est: $1.25/kg</span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <span class="text-[9px] text-slate-400 block font-mono">Ripeness Loss Penalty</span>
+              <span id="loss-penalty-text" class="font-display font-extrabold text-red-600 text-lg block mt-1">-$1.25</span>
+              <span class="text-[9px] text-slate-500 font-medium">Waste degradation cost</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- INFO ROOT & FOOTER -->
+  <footer class="bg-emerald-950 text-white mt-12 py-8 px-4 border-t-4 border-emerald-700">
+    <div class="max-w-7xl mx-auto space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pb-6 border-b border-emerald-900">
+        <div>
+          <h3 class="font-display font-bold text-lg text-emerald-400 mb-2">Physiology Equations</h3>
+          <p class="text-xs text-emerald-200/80 leading-relaxed">
+            Respiration velocity of fresh produce is governed by biological temperature coefficients:
+          </p>
+          <code class="block bg-emerald-900/60 p-2 text-emerald-300 rounded text-[10px] mt-2">Multiplier = Q10 ^ ((T - T_opt) / 10)</code>
+        </div>
+        <div>
+          <h3 class="font-display font-bold text-lg text-emerald-400 mb-2">Shelf Life Formula</h3>
+          <p class="text-xs text-emerald-200/80 leading-relaxed">
+            Remaining retail shelf life diminishes proportionally as maturity levels advance towards senescence:
+          </p>
+          <code class="block bg-emerald-900/60 p-2 text-emerald-300 rounded text-[10px] mt-2">L_remaining = (L_base * (1 - Maturity)) / Multiplier</code>
+        </div>
+        <div>
+          <h3 class="font-display font-bold text-lg text-emerald-400 mb-2">Quality Constraint</h3>
+          <p class="text-xs text-emerald-200/80 leading-relaxed">
+            Defects such as deep skin punctures or visible fungal rot trigger immediate shelf life collapse (0 days) due to ethylene spikes.
+          </p>
+          <code class="block bg-emerald-900/60 p-2 text-emerald-300 rounded text-[10px] mt-2">if (defects) L_remaining = 0</code>
+        </div>
+      </div>
+      <div class="flex flex-col md:flex-row items-center justify-between text-xs text-emerald-300/60">
+        <span class="flex items-center"><i data-lucide="leaf" class="w-4 h-4 text-emerald-400 mr-2"></i> &copy; 2026 AgriShelf AI Post-Harvest Systems. All rights reserved.</span>
+        <span>Standalone Client deployment module.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SCRIPT CONTROLLER -->
+  <script>
+    // State Data structures
+    const CATALOG = {
+      tomato: {
+        id: "tomato", name: "Tomatoes", category: "Solanum lycopersicum",
+        base_shelf_life: 14.0, optimal_temp: 4.0, optimal_humidity: 90,
+        stages: [
+          "Stage 1: Green Unripe",
+          "Stage 2: Breakers Staging",
+          "Stage 3: Turning Ripe",
+          "Stage 4: Pink / Light Red",
+          "Stage 5: Fully Red / Ripe"
+        ]
+      },
+      avocado: {
+        id: "avocado", name: "Avocados", category: "Persea americana",
+        base_shelf_life: 10.0, optimal_temp: 4.0, optimal_humidity: 85,
+        stages: [
+          "Stage 1: Hard Green",
+          "Stage 2: Pre-Ripe",
+          "Stage 3: Ripe Turning",
+          "Stage 4: Retail Ready Ripe",
+          "Stage 5: Overripe Soft"
+        ]
+      },
+      apple: {
+        id: "apple", name: "Apples", category: "Malus domestica",
+        base_shelf_life: 30.0, optimal_temp: 4.0, optimal_humidity: 92,
+        stages: [
+          "Stage 1: Immature Firm",
+          "Stage 2: Harvest Ready",
+          "Stage 3: Crisp Retail Ripe",
+          "Stage 4: Softening Stage",
+          "Stage 5: Overripe Senescent"
+        ]
+      },
+      berry: {
+        id: "berry", name: "Berries", category: "Fragaria / Rubus",
+        base_shelf_life: 7.0, optimal_temp: 4.0, optimal_humidity: 95,
+        stages: [
+          "Stage 1: Partial Color",
+          "Stage 2: Harvest Ready",
+          "Stage 3: Fully Mature Juicy",
+          "Stage 4: Over-mature Soft",
+          "Stage 5: Decay Senescent"
+        ]
+      }
+    };
+
+    const PRESETS = [
+      {
+        id: "ripe_tomato", name: "Standard Vine Tomato", produceType: "tomato",
+        imageUrl: "https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&w=600&q=80",
+        temp: 18, humidity: 80, maturity: 0.5, defects: false, label: "Stage 3: Turning Ripe"
+      },
+      {
+        id: "rotten_tomato", name: "Defective Soft Tomato", produceType: "tomato",
+        imageUrl: "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=600&q=80",
+        temp: 24, humidity: 92, maturity: 0.95, defects: true, label: "Stage 5: Decay"
+      },
+      {
+        id: "green_avocado", name: "Hard Unripe Avocado", produceType: "avocado",
+        imageUrl: "https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=600&q=80",
+        temp: 15, humidity: 70, maturity: 0.15, defects: false, label: "Stage 1: Hard Green"
+      },
+      {
+        id: "moldy_berry", name: "Spoiled Strawberries", produceType: "berry",
+        imageUrl: "https://images.unsplash.com/photo-1618897996318-5a901fa6ca71?auto=format&fit=crop&w=600&q=80",
+        temp: 22, humidity: 95, maturity: 0.9, defects: true, label: "Stage 5: Senescent"
+      },
+      {
+        id: "crisp_apple", name: "Fresh Granny Smith", produceType: "apple",
+        imageUrl: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=600&q=80",
+        temp: 12, humidity: 85, maturity: 0.3, defects: false, label: "Stage 2: Harvest Ready"
+      }
+    ];
+
+    let activeType = "tomato";
+    let activePresetId = "ripe_tomato";
+
+    // DOM Elements
+    const produceGrid = document.getElementById("produce-grid");
+    const presetsContainer = document.getElementById("presets-container");
+    const viewfinderImg = document.getElementById("viewfinder-img");
+    const targetIndicator = document.getElementById("target-indicator");
+    const laserSweep = document.getElementById("laser-sweep");
+    const triggerScanBtn = document.getElementById("trigger-scan-btn");
+    const clockTimestamp = document.getElementById("clock-timestamp");
+
+    // Slider Elements
+    const tempSlider = document.getElementById("temp-slider");
+    const tempValBadge = document.getElementById("temp-val-badge");
+    const humiditySlider = document.getElementById("humidity-slider");
+    const humidityValBadge = document.getElementById("humidity-val-badge");
+    const maturitySlider = document.getElementById("maturity-slider");
+    const maturityValBadge = document.getElementById("maturity-val-badge");
+    const defectsCheckbox = document.getElementById("defects-checkbox");
+    const defectWarning = document.getElementById("defect-warning");
+
+    // Diagnostic Elements
+    const diagTitle = document.getElementById("diag-title");
+    const remainingDaysText = document.getElementById("remaining-days-text");
+    const gaugeCircle = document.getElementById("gauge-circle");
+    const qualityStatusBadge = document.getElementById("quality-status-badge");
+    const healthyPulseDot = document.getElementById("healthy-pulse-dot");
+    const maturityStageLabel = document.getElementById("maturity-stage-label");
+    const maturityStepperBar = document.getElementById("maturity-stepper-bar");
+    const multiplierBadge = document.getElementById("multiplier-badge");
+    const multiplierDescription = document.getElementById("multiplier-description");
+    const adviceText = document.getElementById("advice-text");
+    const preservationPctText = document.getElementById("preservation-pct-text");
+    const preservedCashText = document.getElementById("preserved-cash-text");
+    const lossPenaltyText = document.getElementById("loss-penalty-text");
+
+    // Render Produce Gallery
+    function renderGallery() {
+      produceGrid.innerHTML = "";
+      Object.values(CATALOG).forEach(item => {
+        const isActive = item.id === activeType;
+        const preset = PRESETS.find(p => p.produceType === item.id);
+        const imgUrl = preset ? preset.imageUrl : "";
+
+        const card = document.createElement("button");
+        card.className = `relative p-3 rounded-2xl text-left border-2 transition-all ${
+          isActive
+            ? "border-emerald-600 bg-emerald-50/40 shadow-sm"
+            : "border-slate-100 bg-white hover:border-slate-300 hover:bg-slate-50"
+        }`;
+        card.innerHTML = `
+          <div class="h-10 w-full rounded-lg overflow-hidden bg-slate-100 mb-2 relative">
+            <img src="${imgUrl}" alt="${item.name}" class="w-full h-full object-cover">
+            ${isActive ? `<div class="absolute inset-0 bg-emerald-600/10 flex items-center justify-center"><i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 bg-white rounded-full"></i></div>` : ""}
+          </div>
+          <h3 class="font-display font-bold text-xs text-slate-900 leading-none">${item.name}</h3>
+          <p class="font-mono text-[9px] text-slate-400 mt-1">${item.category}</p>
+          <div class="mt-2 flex items-center justify-between text-[10px] font-medium text-slate-600">
+            <span>Base: <strong>${item.base_shelf_life}d</strong></span>
+            <span class="text-emerald-700 bg-emerald-50 px-1 rounded">T<sub>opt</sub> 4°C</span>
+          </div>
+        `;
+        card.onclick = () => {
+          activeType = item.id;
+          const matchingPreset = PRESETS.find(p => p.produceType === item.id);
+          if (matchingPreset) {
+            applyPreset(matchingPreset);
+          } else {
+            targetIndicator.innerText = `TARGET: ${item.id.toUpperCase()}`;
+            calculate();
+            renderGallery();
+          }
+        };
+        produceGrid.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    // Render Presets
+    function renderPresets() {
+      presetsContainer.innerHTML = "";
+      PRESETS.forEach(p => {
+        const isSelected = p.id === activePresetId;
+        const btn = document.createElement("button");
+        btn.className = `text-xs px-3 py-1.5 rounded-xl border flex items-center transition-all ${
+          isSelected
+            ? "bg-emerald-800 text-white border-emerald-800 shadow-sm"
+            : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+        }`;
+        btn.innerHTML = `
+          <span class="w-1.5 h-1.5 rounded-full mr-2 ${p.defects ? 'bg-red-500' : 'bg-emerald-400'}"></span>
+          <span class="font-medium">${p.name}</span>
+        `;
+        btn.onclick = () => {
+          activePresetId = p.id;
+          activeType = p.produceType;
+          applyPreset(p);
+        };
+        presetsContainer.appendChild(btn);
+      });
+    }
+
+    function applyPreset(preset) {
+      activePresetId = preset.id;
+      viewfinderImg.src = preset.imageUrl;
+      targetIndicator.innerText = `TARGET: ${preset.produceType.toUpperCase()}`;
+      tempSlider.value = preset.temp;
+      tempValBadge.innerText = `${preset.temp}°C`;
+      humiditySlider.value = preset.humidity;
+      humidityValBadge.innerText = `${preset.humidity}%`;
+      maturitySlider.value = Math.round(preset.maturity * 100);
+      maturityValBadge.innerText = `${Math.round(preset.maturity * 100)}%`;
+      defectsCheckbox.checked = preset.defects;
+      
+      calculate();
+      renderGallery();
+      renderPresets();
+    }
+
+    // Arrhenius calculations
+    function calculate() {
+      const item = CATALOG[activeType];
+      const temp = parseFloat(tempSlider.value);
+      const humidity = parseFloat(humiditySlider.value);
+      const maturity = parseFloat(maturitySlider.value) / 100;
+      const defects = defectsCheckbox.checked;
+
+      if (defects) {
+        defectWarning.classList.remove("hidden");
+      } else {
+        defectWarning.classList.add("hidden");
+      }
+
+      // Arrhenius decay math
+      const Q10 = 2.0;
+      const optTemp = item.optimal_temp;
+      const baseLife = item.base_shelf_life;
+
+      const isDefective = defects || maturity >= 0.95;
+
+      let remainingDays = 0;
+      let multiplier = 1.0;
+
+      if (!isDefective) {
+        const tempDiff = temp - optTemp;
+        multiplier = Math.pow(Q10, tempDiff / 10.0);
+        remainingDays = (baseLife * (1.0 - maturity)) / multiplier;
+        remainingDays = Math.max(0, remainingDays);
+      }
+
+      const roundedRemaining = Math.round(remainingDays * 100) / 100;
+      const roundedMultiplier = Math.round(multiplier * 100) / 100;
+
+      // Update View
+      diagTitle.innerText = `${item.name} Diagnostic Suite`;
+      remainingDaysText.innerText = roundedRemaining;
+
+      // Update Svg Circle Gauge
+      const dashArray = 263.89;
+      const percentLeft = isDefective ? 0 : (roundedRemaining / baseLife);
+      const offset = dashArray - (dashArray * percentLeft);
+      gaugeCircle.setAttribute("stroke-dashoffset", offset);
+
+      if (isDefective) {
+        gaugeCircle.classList.remove("stroke-emerald-600");
+        gaugeCircle.classList.add("stroke-red-500");
+        qualityStatusBadge.innerText = "Rotten / Defective";
+        qualityStatusBadge.className = "font-display font-bold text-sm text-red-700";
+        healthyPulseDot.className = "w-3.5 h-3.5 rounded-full bg-red-600 inline-block mr-2 shrink-0";
+      } else {
+        gaugeCircle.classList.remove("stroke-red-500");
+        gaugeCircle.classList.add("stroke-emerald-600");
+        qualityStatusBadge.innerText = "Fertile / Healthy";
+        qualityStatusBadge.className = "font-display font-bold text-sm text-emerald-800";
+        healthyPulseDot.className = "w-3.5 h-3.5 rounded-full bg-emerald-500 inline-block animate-ping mr-2 shrink-0";
+      }
+
+      // Maturity Stage
+      const stages = item.stages;
+      const stageIdx = Math.min(Math.floor(maturity * stages.length), stages.length - 1);
+      maturityStageLabel.innerText = stages[stageIdx];
+      maturityStepperBar.style.width = `${maturity * 100}%`;
+      
+      if (isDefective) {
+        maturityStepperBar.className = "flex flex-col text-center whitespace-nowrap text-white justify-center bg-red-500 transition-all";
+      } else if (maturity > 0.75) {
+        maturityStepperBar.className = "flex flex-col text-center whitespace-nowrap text-white justify-center bg-amber-500 transition-all";
+      } else {
+        maturityStepperBar.className = "flex flex-col text-center whitespace-nowrap text-white justify-center bg-emerald-600 transition-all";
+      }
+
+      // Multipliers
+      multiplierBadge.innerText = `${roundedMultiplier}x`;
+      multiplierDescription.innerHTML = `At <strong>${temp}°C</strong>, enzyme reaction kinetics run <strong>${roundedMultiplier} times faster</strong> than optimal cold storage (4°C).`;
+
+      // Storage tips
+      if (isDefective) {
+        adviceText.innerText = "Isolate immediately! Spoiled produce produces high ethylene surges, triggering dynamic chain decay in adjacent healthy stocks.";
+      } else if (temp > optTemp + 3) {
+        const savedDays = Math.round(roundedRemaining * roundedMultiplier * 10) / 10;
+        adviceText.innerHTML = `Cooling to 4°C will reduce respiration, dropping decay rates from ${roundedMultiplier}x to 1.0x, prolonging shelf life up to <strong>${savedDays} days</strong>.`;
+      } else {
+        adviceText.innerText = `Optimal cold storage conditions achieved! Maintain relative humidity near ${item.optimal_humidity}% to limit plant water transpiration.`;
+      }
+
+      // Economics
+      const basePrice = activeType === "berry" ? 8.5 : activeType === "avocado" ? 5.5 : activeType === "apple" ? 3.0 : 2.5;
+      const preservationPct = isDefective ? 0 : Math.round((1 - maturity) * 100);
+      const lossPenalty = basePrice * (1 - (preservationPct / 100));
+
+      preservationPctText.innerText = `${preservationPct}%`;
+      preservedCashText.innerText = `Est: $${(basePrice * (preservationPct / 100)).toFixed(2)}/kg`;
+      lossPenaltyText.innerText = `-$${lossPenalty.toFixed(2)}`;
+    }
+
+    // Scanning sweep simulation
+    function scanTrigger() {
+      laserSweep.classList.remove("hidden");
+      triggerScanBtn.disabled = true;
+      triggerScanBtn.innerText = "Scanning Specimen...";
+
+      setTimeout(() => {
+        laserSweep.classList.add("hidden");
+        triggerScanBtn.disabled = false;
+        triggerScanBtn.innerHTML = '<i data-lucide="zap" class="w-4 h-4 mr-2 text-amber-300"></i> Trigger Specimen Diagnosis';
+        calculate();
+        lucide.createIcons();
+      }, 1500);
+    }
+
+    // Set clocks
+    setInterval(() => {
+      const now = new Date();
+      clockTimestamp.innerText = now.toLocaleTimeString();
+    }, 1000);
+
+    // Wire listeners
+    tempSlider.oninput = (e) => {
+      tempValBadge.innerText = `${e.target.value}°C`;
+      calculate();
+    };
+    humiditySlider.oninput = (e) => {
+      humidityValBadge.innerText = `${e.target.value}%`;
+      calculate();
+    };
+    maturitySlider.oninput = (e) => {
+      maturityValBadge.innerText = `${e.target.value}%`;
+      calculate();
+    };
+    defectsCheckbox.onchange = () => {
+      calculate();
+    };
+    triggerScanBtn.onclick = scanTrigger;
+
+    // Boot
+    window.onload = () => {
+      renderGallery();
+      applyPreset(PRESETS[0]);
+    };
+  </script>
+</body>
+</html>
