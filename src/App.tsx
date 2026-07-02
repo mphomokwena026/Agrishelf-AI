@@ -177,7 +177,7 @@ const PRESET_SCENARIOS: PresetScenario[] = [
     id: "rotten_tomato",
     name: "Defective Soft Tomato",
     produceType: "tomato",
-    imageUrl: "https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=600&q=80",
+    imageUrl: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxISEhUSEhEVFRUVFxUWFRUQFRYVFRcWFxcYFxUYFxUYHSggGBolGxcXITEiJikrLi4uFx8zODMsNygtLisBCgoKDg0OGhAQGi0dHyAtLS4tLS0tLSstLS0tLS0tLS4tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLf/AABEIAOEA4QMBEQACEQEDEQH/xAAbAAEAAQUBAAAAAAAAAAAAAAAABgECAwQFB//EAD8QAAIBAgQCBwQIBQIHAAAAAAABAgMRBAUSIQYxIkFRYXGBkROhscEHIzJCUmJy8BRDgtHhFUQWM5KistLx/Q==",
     temp: 24,
     humidity: 92,
     maturity: 0.95,
